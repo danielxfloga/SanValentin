@@ -24,7 +24,7 @@
             background: rgba(255, 255, 255, 0.95);
             width: 90%;
             max-width: 500px;
-            height: 85vh;
+            height: 85dvh;
             border-radius: 20px;
             box-shadow: 0 15px 35px rgba(216, 27, 96, 0.2);
             position: relative;
@@ -39,7 +39,7 @@
             width: 100%;
             height: 120px;
             z-index: 20;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
             padding-left: 10px;
             position: relative;
         }
@@ -107,7 +107,13 @@
             75% { margin-left: 5px; transform: rotate(2deg); }
             100% { margin-left: 0px; transform: rotate(0deg); }
         }
-
+        /* Ajuste específico para pantallas pequeñas */
+        @media (max-width: 480px) {
+            #timer-container {
+                bottom: 56px;          /* todavía más arriba en celular */
+                padding: 12px 0;
+            }
+        }
         /* CLASES PARA CONTROLAR ESTADOS */
         .state-blooming {
             /* Crece y se mece con el viento */
@@ -121,12 +127,12 @@
 
         #timer-container {
             position: absolute;
-            bottom: 0;
+            bottom: 16px;
             width: 100%;
             text-align: center;
             z-index: 30;
             background: linear-gradient(to top, rgba(255,255,255,1) 60%, rgba(255,255,255,0));
-            padding: 20px 0;
+            padding: 16px 0;
             border-radius: 0 0 20px 20px;
         }
 
@@ -151,12 +157,12 @@
         const startDate = new Date(2023, 11, 1, 12, 0, 0); // Tu fecha aquí
 
         const messages = [
-            "Para mi persona favorita:",
+            "Para el amor de mi vida: \n",
             "Como las hojas de este árbol,",
             "algunos momentos se quedan,",
             "otros vuelan con el tiempo,",
             "pero mi amor por ti es la raíz.",
-            "¡Feliz San Valentín! ❤"
+            "¡Feliz San Valentín! ❤ -D.F."
         ];
 
         /* --- VARIABLES --- */
@@ -166,7 +172,7 @@
         let spawnPoints = []; 
 
         canvas.width = 400;
-        canvas.height = 400;
+        canvas.height = 600;
 
         /* --- DIBUJAR ÁRBOL --- */
         function growTree(x, y, len, angle, width) {
@@ -284,7 +290,7 @@
             updateTimer();
 
             // 1. Crecer Árbol
-            growTree(canvas.width / 2, canvas.height, 70, 0, 10);
+            growTree(canvas.width / 2, canvas.height*0.9, 70, 0, 10);
 
             // 2. Iniciar ciclo de corazones
             setTimeout(() => {
