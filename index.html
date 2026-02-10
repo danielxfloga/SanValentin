@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para mi San Valentín</title>
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #fce4ec;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            width: 90%;
+            max-width: 500px;
+            height: 85vh;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(216, 27, 96, 0.2);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        #text-container {
+            width: 100%;
+            height: 120px;
+            z-index: 20;
+            margin-bottom: 10px;
+            padding-left: 10px;
+            position: relative;
+        }
+
+        .typewriter-text {
+            font-size: 1.1rem;
+            color: #4a4a4a;
+            line-height: 1.5;
+            min-height: 1.5em;
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .cursor::after {
+            content: '|';
+            animation: blink 0.7s infinite;
+            color: #e91e63;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        #tree-canvas {
+            position: absolute;
+            bottom: 80px; 
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* --- ESTILOS DEL CORAZÓN --- */
+        .heart-leaf {
+            position: absolute;
+            font-size: 0;
+            z-index: 2;
+            pointer-events: none;
+            user-select: none;
+            /* El pivote de rotación arriba al centro para que se mueva como una hoja colgando */
+            transform-origin: center top; 
+        }
+
+        .heart-leaf::before {
+            content: '❤';
+            display: block;
+        }
+
+        /* 1. Animación: Crecer (Aparecer en la rama) */
+        @keyframes bloom {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 2. Animación: Caer (Gravedad) */
+        @keyframes fallDown {
+            0% { top: var(--start-y); opacity: 1; }
+            100% { top: 800px; opacity: 0; transform: rotate(720deg); }
+        }
+
+        /* 3. Animación: Viento (Siempre activa) */
+        @keyframes sway {
+            0% { margin-left: 0px; transform: rotate(0deg); }
+            25% { margin-left: 10px; transform: rotate(5deg); }
+            50% { margin-left: -10px; transform: rotate(-5deg); }
+            75% { margin-left: 5px; transform: rotate(2deg); }
+            100% { margin-left: 0px; transform: rotate(0deg); }
+        }
+
+        /* CLASES PARA CONTROLAR ESTADOS */
+        .state-blooming {
+            /* Crece y se mece con el viento */
+            animation: bloom 1s ease-out forwards, sway 3s ease-in-out infinite alternate;
+        }
+
+        .state-falling {
+            /* Cae y sigue meciéndose */
+            animation: fallDown 6s linear forwards, sway 2s ease-in-out infinite alternate;
+        }
+
+        #timer-container {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            text-align: center;
+            z-index: 30;
+            background: linear-gradient(to top, rgba(255,255,255,1) 60%, rgba(255,255,255,0));
+            padding: 20px 0;
+            border-radius: 0 0 20px 20px;
+        }
+
+        .timer-label { font-size: 0.8rem; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        .timer-digits { font-size: 1.1rem; font-weight: bold; color: #d81b60; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div id="text-container"></div>
+        <canvas id="tree-canvas"></canvas>
+
+        <div id="timer-container">
+            <div class="timer-label">Juntos desde hace...</div>
+            <div id="timer" class="timer-digits">...</div>
+        </div>
+    </div>
+
+    <script>
+        /* --- CONFIGURACIÓN --- */
+        const startDate = new Date(2023, 11, 1, 12, 0, 0); // Tu fecha aquí
+
+        const messages = [
+            "Para mi persona favorita:",
+            "Como las hojas de este árbol,",
+            "algunos momentos se quedan,",
+            "otros vuelan con el tiempo,",
+            "pero mi amor por ti es la raíz.",
+            "¡Feliz San Valentín! ❤"
+        ];
+
+        /* --- VARIABLES --- */
+        const canvas = document.getElementById('tree-canvas');
+        const ctx = canvas.getContext('2d');
+        const card = document.querySelector('.card');
+        let spawnPoints = []; 
+
+        canvas.width = 400;
+        canvas.height = 400;
+
+        /* --- DIBUJAR ÁRBOL --- */
+        function growTree(x, y, len, angle, width) {
+            ctx.beginPath();
+            ctx.save();
+            ctx.strokeStyle = "#795548";
+            ctx.lineWidth = width;
+            ctx.translate(x, y);
+            ctx.rotate(angle * Math.PI / 180);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -len);
+            ctx.stroke();
+            ctx.restore();
+
+            let newX = x + len * Math.sin(angle * Math.PI / 180);
+            let newY = y - len * Math.cos(angle * Math.PI / 180);
+
+            if (len < 10) {
+                spawnPoints.push({x: newX, y: newY});
+                return;
+            }
+
+            setTimeout(() => {
+                growTree(newX, newY, len * 0.75, angle + (Math.random() * 20 + 10), width * 0.7);
+                growTree(newX, newY, len * 0.75, angle - (Math.random() * 20 + 10), width * 0.7);
+            }, 100); 
+        }
+
+        /* --- GESTIÓN DE CORAZONES (CICLO DE VIDA) --- */
+        function createLifecycleHeart() {
+            if (spawnPoints.length === 0) return;
+
+            const spawnIndex = Math.floor(Math.random() * spawnPoints.length);
+            const point = spawnPoints[spawnIndex];
+
+            const heart = document.createElement('div');
+            heart.classList.add('heart-leaf');
+            
+            // Posición
+            const canvasRect = canvas.getBoundingClientRect();
+            const cardRect = card.getBoundingClientRect();
+            const startX = (canvasRect.left - cardRect.left) + point.x;
+            const startY = (canvasRect.top - cardRect.top) + point.y;
+
+            heart.style.left = startX + 'px';
+            heart.style.top = startY + 'px';
+            // Guardamos la Y inicial para la animación de caída
+            heart.style.setProperty('--start-y', startY + 'px');
+
+            // Color y Tamaño
+            const colors = ['#e91e63', '#ff5252', '#ff4081', '#f06292', '#c2185b'];
+            heart.style.color = colors[Math.floor(Math.random() * colors.length)];
+            const size = Math.random() * 12 + 10;
+            heart.style.fontSize = size + 'px';
+
+            // ESTADO 1: NACER (BLOOM)
+            // Se queda pegado a la rama meciéndose
+            heart.classList.add('state-blooming');
+            card.appendChild(heart);
+
+            // ESTADO 2: CAER (FALL)
+            // Calculamos un tiempo de vida aleatorio antes de caer
+            // Algunos caen rápido (2s), otros duran mucho (hasta 15s)
+            const lifeTime = Math.random() * 13000 + 2000; 
+
+            setTimeout(() => {
+                // Cambiamos la animación a caer
+                heart.classList.remove('state-blooming');
+                heart.classList.add('state-falling');
+
+                // Limpieza del DOM cuando termine de caer
+                setTimeout(() => {
+                    heart.remove();
+                }, 6000); // 6s es lo que dura la animación fallDown en CSS
+            }, lifeTime);
+        }
+
+        /* --- TEXTO --- */
+        const textContainer = document.getElementById('text-container');
+        function typeWriter(text, i, fnCallback) {
+            if (i < text.length) {
+                document.querySelector(".cursor").textContent += text.charAt(i);
+                setTimeout(() => typeWriter(text, i + 1, fnCallback), 50);
+            } else if (fnCallback) {
+                setTimeout(fnCallback, 800);
+            }
+        }
+        function startTextAnimation(index) {
+            if (index < messages.length) {
+                let p = document.createElement('div');
+                p.classList.add('typewriter-text', 'cursor');
+                if(document.querySelector('.cursor:not(:last-child)')) {
+                    document.querySelector('.cursor:not(:last-child)').classList.remove('cursor');
+                }
+                textContainer.appendChild(p);
+                typeWriter(messages[index], 0, () => startTextAnimation(index + 1));
+            }
+        }
+
+        /* --- TEMPORIZADOR --- */
+        function updateTimer() {
+            const now = new Date();
+            const diff = now - startDate;
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            document.getElementById('timer').textContent = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+        }
+
+        /* --- INICIO --- */
+        window.onload = function() {
+            startTextAnimation(0);
+            setInterval(updateTimer, 1000);
+            updateTimer();
+
+            // 1. Crecer Árbol
+            growTree(canvas.width / 2, canvas.height, 70, 0, 10);
+
+            // 2. Iniciar ciclo de corazones
+            setTimeout(() => {
+                // Generamos corazones constantemente para mantener el árbol lleno
+                // Como tardan en caer, el árbol se verá frondoso
+                setInterval(createLifecycleHeart, 80);
+            }, 2000);
+        };
+    </script>
+</body>
+</html>
